@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FOKUS BAJA — Pelacak Kebiasaan & Disiplin Offline</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #1a2436;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.5px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      background: #24324b;
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #061018;
+      border: none;
+    }
+
+    button.primary:hover {
+      background: #7dd3fc;
+    }
+
+    button.success {
+      background: var(--accent-2);
+      color: #05160b;
+      border: none;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .fact-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .fact-item {
+      background: var(--card-2);
+      border-left: 4px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+
+    .fact-item.locked {
+      opacity: 0.55;
+      border-left-color: var(--muted);
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+      margin-top: 8px;
+      font-size: 0.92rem;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>FOKUS BAJA</h1>
+        <span class="badge" id="rankBadge">Level 1: Pemula Sadar</span>
+      </div>
+      <div class="actions">
+        <button onclick="exportData()">Cadangkan JSON</button>
+        <button onclick="document.getElementById('importFile').click()">Pulihkan JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="stat-label">Streak Berjalan</div>
+        <div class="stat-value" id="streakDays">0 Hari</div>
+        <div class="timer" id="liveTimer">00j 00m 00d</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Rekor Terbaik</div>
+        <div class="stat-value" id="bestStreak">0 Hari</div>
+        <div class="muted" id="totalCheckins">Total Check-in: 0 kali</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Check-in Harian</h2>
+      <p class="muted">Catat progres harian, fokus belajar/kerja, atau evaluasi diri.</p>
+      <textarea id="noteInput" rows="3" placeholder="Tulis catatan hari ini (misalnya: tidur cukup, olahraga, hindari distraksi berlebih)..."></textarea>
+      <div class="actions">
+        <button class="success" onclick="dailyCheckin()">Simpan Check-in Hari Ini</button>
+        <button class="danger" onclick="resetStreak()">Reset Streak</button>
+      </div>
+      <p class="muted" id="statusMsg" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="card">
+      <h2>Fakta & Tahapan Ketajaman Fokus</h2>
+      <p class="muted">Semakin lama bertahan, semakin banyak tahapan yang terbuka.</p>
+      <div class="fact-list" id="factsContainer"></div>
+    </div>
+
+    <div class="card">
+      <h2>Riwayat Check-in Terakhir</h2>
+      <div id="logsContainer" class="muted">Belum ada catatan check-in.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "fokus_baja_offline_v1";
+
+    const RANKS = [
+      { minDays: 0, title: "Level 1: Pemula Sadar" },
+      { minDays: 3, title: "Level 2: Pejuang Fokus" },
+      { minDays: 7, title: "Level 3: Konsisten Tajam" },
+      { minDays: 14, title: "Level 4: Mental Terarah" },
+      { minDays: 30, title: "Level 5: Pikiran Baja" },
+      { minDays: 60, title: "Level 6: Kendali Penuh" },
+      { minDays: 90, title: "Level 7: Master Disiplin" },
+      { minDays: 180, title: "Level 8: Legenda Fokus" }
+    ];
+
+    const FACTS = [
+      { day: 0, text: "Hari 0+: Menetapkan tujuan jelas membantu otak mengalihkan energi ke aktivitas bernilai tinggi." },
+      { day: 3, text: "Hari 3+: Tubuh dan rutinitas mulai beradaptasi; jeda singkat sebelum bertindak melatih kontrol impuls." },
+      { day: 7, text: "Hari 7+: Konsistensi satu minggu memperkuat kebiasaan tidur, fokus membaca, dan energi harian." },
+      { day: 14, text: "Hari 14+: Kejelasan mental meningkat saat distraksi instan diganti dengan tugas mendalam." },
+      { day: 30, text: "Hari 30+: Pola disiplin sebulan penuh membangun rasa percaya diri dan kestabilan emosi." },
+      { day: 60, text: "Hari 60+: Fokus jangka panjang terasa lebih ringan karena rutinitas positif sudah terbentuk." },
+      { day: 90, text: "Hari 90+: Ketahanan mental teruji; prioritas hidup lebih terstruktur dan terukur." },
+      { day: 180, text: "Hari 180+: Disiplin diri menjadi karakter utama dalam menghadapi target besar." }
+    ];
+
+    function getDefaultState() {
+      return {
+        startTime: Date.now(),
+        bestStreakDays: 0,
+        lastCheckinDate: null,
+        logs: []
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return { ...getDefaultState(), ...JSON.parse(raw) };
+      } catch {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getTodayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function getElapsedDays() {
+      const diffMs = Math.max(0, Date.now() - state.startTime);
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function updateTimerAndStats() {
+      const diffMs = Math.max(0, Date.now() - state.startTime);
+      const totalSeconds = Math.floor(diffMs / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      if (days > state.bestStreakDays) {
+        state.bestStreakDays = days;
+        saveState();
+      }
+
+      document.getElementById("streakDays").textContent = `${days} Hari`;
+      document.getElementById("bestStreak").textContent = `${state.bestStreakDays} Hari`;
+      document.getElementById("totalCheckins").textContent = `Total Check-in: ${state.logs.length} kali`;
+      document.getElementById("liveTimer").textContent =
+        `${String(hours).padStart(2, "0")}j ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}d`;
+
+      const currentRank = [...RANKS].reverse().find(r => days >= r.minDays) || RANKS[0];
+      document.getElementById("rankBadge").textContent = currentRank.title;
+
+      renderFacts(days);
+      renderLogs();
+    }
+
+    function renderFacts(days) {
+      const container = document.getElementById("factsContainer");
+      container.innerHTML = FACTS.map(f => {
+        const unlocked = days >= f.day;
+        return `
+          <div class="fact-item ${unlocked ? "" : "locked"}">
+            <strong>${unlocked ? "Terbuka" : "Terkunci"} — Syarat ${f.day} Hari</strong>
+            <div>${f.text}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderLogs() {
+      const container = document.getElementById("logsContainer");
+      if (!state.logs.length) {
+        container.textContent = "Belum ada catatan check-in.";
+        return;
+      }
+      container.innerHTML = state.logs.slice(0, 15).map(item => `
+        <div class="log-item">
+          <div>
+            <strong>${item.date}</strong>
+            <div>${escapeHtml(item.note || "Check-in harian selesai")}</div>
+          </div>
+          <span class="muted">Hari ke-${item.day}</span>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function dailyCheckin() {
+      const today = getTodayStr();
+      const note = document.getElementById("noteInput").value.trim();
+      const statusEl = document.getElementById("statusMsg");
+
+      if (state.lastCheckinDate === today) {
+        statusEl.textContent = "Kamu sudah melakukan check-in untuk hari ini.";
+        return;
+      }
+
+      state.lastCheckinDate = today;
+      state.logs.unshift({
+        date: today,
+        day: getElapsedDays(),
+        note
+      });
+
+      saveState();
+      document.getElementById("noteInput").value = "";
+      statusEl.textContent = "Check-in berhasil disimpan ke penyimpanan lokal (offline).";
+      updateTimerAndStats();
+    }
+
+    function resetStreak() {
+      const ok = confirm("Yakin ingin mereset streak berjalan ke 0? Riwayat check-in tetap tersimpan.");
+      if (!ok) return;
+      state.startTime = Date.now();
+      saveState();
+      document.getElementById("statusMsg").textContent = "Streak berhasil direset. Mulai lagi langkah baru.";
+      updateTimerAndStats();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fokus-baja-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...getDefaultState(), ...parsed };
+          saveState();
+          document.getElementById("statusMsg").textContent = "Data berhasil dipulihkan.";
+          updateTimerAndStats();
+        } catch {
+          document.getElementById("statusMsg").textContent = "File JSON tidak valid.";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    updateTimerAndStats();
+    setInterval(updateTimerAndStats, 1000);
+  </script>
+</body>
+</html>
